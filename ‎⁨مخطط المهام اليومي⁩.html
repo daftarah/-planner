@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مخطط المهام اليومي</title>
+<meta name="claude:search" content="تطبيق عربي لتنظيم اليوم في ست ساعات، لكل ساعة مهمة واحدة. يضع المستخدم علامة صح عند إنجاز كل مهمة ويتابع نسبة التقدم. تبقى المهام محفوظة وتُعاد العلامات تلقائيًا كل يوم جديد. يشبه قائمة المهام اليومية أو متتبع العادات.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d2320;--muted:#6b7570;--line:#e4e2da;--accent:#1d9e75;--accent-soft:#e1f5ee;--on-accent:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181a;--card:#1e2427;--text:#eceeed;--muted:#9aa4a0;--line:#2e3639;--accent:#2fbf92;--accent-soft:#17352d;--on-accent:#08201a}}
+:root[data-theme="dark"]{--bg:#14181a;--card:#1e2427;--text:#eceeed;--muted:#9aa4a0;--line:#2e3639;--accent:#2fbf92;--accent-soft:#17352d;--on-accent:#08201a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:8px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stat{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:8px 0 18px}
+.start{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:14px}
+select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.slot{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;transition:background .2s,border-color .2s}
+.slot.now{border-color:var(--accent)}
+.slot.done{background:var(--accent-soft)}
+.time{min-width:64px;font-size:13px;color:var(--muted);text-align:center;line-height:1.4}
+.time b{display:block;color:var(--text);font-size:15px}
+.slot input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;border:0;background:transparent;color:var(--text);padding:8px 4px;outline:none}
+.slot.done input[type=text]{text-decoration:line-through;color:var(--muted)}
+.chk{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--line);background:transparent;color:transparent;font-size:22px;cursor:pointer;display:grid;place-items:center;padding:0}
+.slot.done .chk{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.msg{display:none;text-align:center;background:var(--accent-soft);color:var(--text);border-radius:16px;padding:14px;margin-top:14px;font-size:16px}
+.msg.show{display:block}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>مخطط اليوم</h1>
+  <p class="sub" id="date"></p>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="stat"><span id="count">٠ من ٦ منجزة</span><span id="pct">٠٪</span></div>
+  <div class="start">وقت البداية:
+    <select id="start"></select>
+  </div>
+  <div id="list"></div>
+  <div class="msg" id="msg">🎉 أحسنت! أنجزت كل مهام اليوم</div>
+  <p class="foot">المهام تبقى كما هي، وتُعاد العلامات تلقائيًا كل يوم جديد.</p>
+</div>
+<script>
+(function(){
+var KEY="daily-planner-v1";
+var AR="٠١٢٣٤٥٦٧٨٩";
+function n(x){return String(x).replace(/\d/g,function(d){return AR[d]})}
+function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+var s={date:today(),start:9,tasks:["","","","","",""],done:[0,0,0,0,0,0]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.tasks&&p.tasks.length===6){s=p}}}catch(e){}
+if(s.date!==today()){s.date=today();s.done=[0,0,0,0,0,0]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function hourLabel(h){h=((h%24)+24)%24;var suf=h<12?"ص":"م";var x=h%12;if(x===0)x=12;return n(x)+":٠٠ "+suf}
+var sel=document.getElementById("start");
+for(var h=0;h<24;h++){var o=document.createElement("option");o.value=h;o.textContent=hourLabel(h);sel.appendChild(o)}
+sel.value=s.start;
+sel.onchange=function(){s.start=+sel.value;save();render()};
+document.getElementById("date").textContent=new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"});
+var list=document.getElementById("list");
+function render(){
+  list.innerHTML="";
+  var nowH=new Date().getHours();
+  for(var i=0;i<6;i++)(function(i){
+    var h=s.start+i;
+    var row=document.createElement("div");
+    row.className="slot"+(s.done[i]?" done":"")+(((h%24)===nowH)?" now":"");
+    var t=document.createElement("div");t.className="time";
+    t.innerHTML="<b>"+hourLabel(h)+"</b>"+"الساعة "+n(i+1);
+    var inp=document.createElement("input");inp.type="text";inp.placeholder="اكتب مهمة هذه الساعة";inp.value=s.tasks[i];
+    inp.oninput=function(){s.tasks[i]=inp.value;save()};
+    var b=document.createElement("button");b.className="chk";b.setAttribute("aria-label","تم");b.textContent="✓";
+    b.onclick=function(){s.done[i]=s.done[i]?0:1;save();render()};
+    row.appendChild(t);row.appendChild(inp);row.appendChild(b);list.appendChild(row);
+  })(i);
+  var c=s.done.reduce(function(a,b){return a+b},0);
+  var pct=Math.round(c/6*100);
+  document.getElementById("fill").style.width=pct+"%";
+  document.getElementById("count").textContent=n(c)+" من ٦ منجزة";
+  document.getElementById("pct").textContent=n(pct)+"٪";
+  document.getElementById("msg").className="msg"+(c===6?" show":"");
+}
+render();
+})();
+</script>
+</body>
+</html>
